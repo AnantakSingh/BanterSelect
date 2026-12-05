@@ -125,12 +125,12 @@ function toggleFullscreen() {
   }
 }
 
-// Silently unlock iOS motion/gyro permissions, mic & fullscreen on the very first casual tap anywhere
+// Silently unlock iOS motion/gyro permissions & mic on first touch,
+// and request native fullscreen on `click` (required by Android Chrome user-activation rules)
 async function silentUnlockOnFirstGesture() {
   if (state.gestureUnlocked) return;
   state.gestureUnlocked = true;
 
-  requestFullscreenSafe();
   await sensors.requestPermissionsAndStart();
 
   if (speech.supported && !speech.isListening) {
@@ -146,6 +146,14 @@ window.addEventListener(
   },
   { passive: true }
 );
+
+window.addEventListener('click', (e) => {
+  if (e.target.closest('#magician-drawer')) return;
+  silentUnlockOnFirstGesture();
+  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+    requestFullscreenSafe();
+  }
+});
 
 // ---- Core Trick State Machine ----
 function lockCard(value, suit) {
