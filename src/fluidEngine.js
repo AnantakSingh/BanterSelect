@@ -38,30 +38,29 @@ const PARTICLE_VERT = /* glsl */ `
   uniform float uIsRedSuit;
   uniform float uPassScale; // 1.0 crisp pass, 0.72 trail pass
 
-  vec3 evalIdle(float t, float energy, float phase) {
+  vec3 evalFluidPalette(float t, float energy, float phase, float lockBlend) {
     float shift = 0.5 + 0.5 * sin(uTime * 0.65 + phase * 6.2831);
     float k = clamp(t * 0.76 + shift * 0.24, 0.0, 1.0);
 
-    // Idle: Light Blue & Purple alien bioluminescence
-    vec3 cLightBlue = vec3(0.24, 0.76, 1.00);
-    vec3 cMidBlue   = vec3(0.14, 0.44, 0.96);
-    vec3 cPurple    = vec3(0.56, 0.20, 0.98);
-    vec3 cCrest     = vec3(0.64, 0.90, 1.00);
+    // Same Dark Blue base in both idle & locked so the tell is ultra-subtle
+    vec3 cDarkBlue  = vec3(0.05, 0.16, 0.62);
+    vec3 cRoyalBlue = vec3(0.14, 0.24, 0.78);
+
+    // Purple shifts subtly -> slightly reddish purple when locked
+    vec3 cIdlePurple = vec3(0.46, 0.14, 0.88);
+    vec3 cLockPurple = vec3(0.70, 0.11, 0.72);
+    vec3 cPurple     = mix(cIdlePurple, cLockPurple, lockBlend);
+
+    vec3 cIdleCrest  = vec3(0.38, 0.58, 0.98);
+    vec3 cLockCrest  = vec3(0.54, 0.44, 0.94);
+    vec3 cCrest      = mix(cIdleCrest, cLockCrest, lockBlend);
 
     vec3 base = k < 0.48
-      ? mix(cLightBlue, cMidBlue, k / 0.48)
-      : mix(cMidBlue, cPurple, (k - 0.48) / 0.52);
+      ? mix(cDarkBlue, cRoyalBlue, k / 0.48)
+      : mix(cRoyalBlue, cPurple, (k - 0.48) / 0.52);
 
-    float e = clamp(energy * 0.85, 0.0, 1.0);
-    return mix(base, cCrest, e * 0.65);
-  }
-
-  vec3 evalLocked(float t, float phase) {
-    // Locked tell: shifts subtly from Light Blue & Purple -> Dark Blue & Magenta
-    float pulse = 0.86 + 0.14 * sin(uTime * 2.8 + phase * 3.1415);
-    vec3 cDarkBlue = vec3(0.03, 0.10, 0.46);
-    vec3 cMagenta  = vec3(0.94, 0.06, 0.62);
-    return mix(cDarkBlue, cMagenta, t) * pulse;
+    float e = clamp(energy * 0.82, 0.0, 1.0);
+    return mix(base, cCrest, e * 0.58);
   }
 
   vec3 evalReveal(float t, float isBorder) {
@@ -81,11 +80,7 @@ const PARTICLE_VERT = /* glsl */ `
     float speedEnergy = clamp((aSpeed - 1.4) / 5.2, 0.0, 1.0);
     float fluidEnergy = clamp(speedEnergy * 0.82 + wave * 0.22, 0.0, 1.0);
 
-    vec3 fluidCol = mix(
-      evalIdle(aRandT, fluidEnergy, aPhase),
-      evalLocked(aRandT, aPhase),
-      uPaletteBlend
-    );
+    vec3 fluidCol = evalFluidPalette(aRandT, fluidEnergy, aPhase, uPaletteBlend);
     float fluidSize = aBaseSize * (0.92 + 0.24 * wave) * (1.0 + fluidEnergy * 0.35);
     float fluidAlpha = 0.86;
 
@@ -203,8 +198,8 @@ const BACKDROP_FRAG = /* glsl */ `
     float radial = exp(-dot(p - focus, p - focus) * 1.45);
     float wave = 0.5 + 0.5 * sin(p.x * 3.1 + uTime * 0.55) * cos(p.y * 2.7 - uTime * 0.42);
 
-    vec3 idleBg = mix(vec3(0.008, 0.014, 0.044), vec3(0.024, 0.048, 0.105), wave * radial);
-    vec3 lockBg = mix(vec3(0.012, 0.006, 0.034), vec3(0.062, 0.010, 0.064), wave * radial);
+    vec3 idleBg = mix(vec3(0.006, 0.010, 0.038), vec3(0.020, 0.024, 0.088), wave * radial);
+    vec3 lockBg = mix(vec3(0.009, 0.008, 0.036), vec3(0.036, 0.016, 0.076), wave * radial);
     vec3 revealBg = uIsRedSuit > 0.5
       ? vec3(0.028, 0.005, 0.007) * radial
       : vec3(0.005, 0.015, 0.038) * radial;
@@ -721,9 +716,9 @@ export class FluidParticleEngine {
     }
 
     if (this.isSelected && !this.isRevealing && this.showLockTell) {
-      this.paletteBlend = Math.min(1, this.paletteBlend + dt * 0.42);
+      this.paletteBlend = Math.min(1, this.paletteBlend + dt * 0.28);
     } else if ((!this.isSelected || !this.showLockTell) && !this.isRevealing) {
-      this.paletteBlend = Math.max(0, this.paletteBlend - dt * 0.9);
+      this.paletteBlend = Math.max(0, this.paletteBlend - dt * 0.8);
     }
 
     if (this.isRevealing) {
