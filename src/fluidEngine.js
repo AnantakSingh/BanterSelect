@@ -46,18 +46,18 @@ const PARTICLE_VERT = /* glsl */ `
     vec3 cDarkBlue  = vec3(0.05, 0.16, 0.62);
     vec3 cRoyalBlue = vec3(0.14, 0.24, 0.78);
 
-    // Purple shifts subtly -> slightly reddish purple when locked
+    // Purple shifts -> Red when locked (keeping the same blue base)
     vec3 cIdlePurple = vec3(0.46, 0.14, 0.88);
-    vec3 cLockPurple = vec3(0.70, 0.11, 0.72);
-    vec3 cPurple     = mix(cIdlePurple, cLockPurple, lockBlend);
+    vec3 cLockRed    = vec3(0.92, 0.10, 0.16);
+    vec3 cAccent     = mix(cIdlePurple, cLockRed, lockBlend);
 
     vec3 cIdleCrest  = vec3(0.38, 0.58, 0.98);
-    vec3 cLockCrest  = vec3(0.54, 0.44, 0.94);
+    vec3 cLockCrest  = vec3(0.76, 0.34, 0.52);
     vec3 cCrest      = mix(cIdleCrest, cLockCrest, lockBlend);
 
     vec3 base = k < 0.48
       ? mix(cDarkBlue, cRoyalBlue, k / 0.48)
-      : mix(cRoyalBlue, cPurple, (k - 0.48) / 0.52);
+      : mix(cRoyalBlue, cAccent, (k - 0.48) / 0.52);
 
     float e = clamp(energy * 0.82, 0.0, 1.0);
     return mix(base, cCrest, e * 0.58);
@@ -199,7 +199,7 @@ const BACKDROP_FRAG = /* glsl */ `
     float wave = 0.5 + 0.5 * sin(p.x * 3.1 + uTime * 0.55) * cos(p.y * 2.7 - uTime * 0.42);
 
     vec3 idleBg = mix(vec3(0.006, 0.010, 0.038), vec3(0.020, 0.024, 0.088), wave * radial);
-    vec3 lockBg = mix(vec3(0.009, 0.008, 0.036), vec3(0.036, 0.016, 0.076), wave * radial);
+    vec3 lockBg = mix(vec3(0.010, 0.008, 0.036), vec3(0.054, 0.012, 0.042), wave * radial);
     vec3 revealBg = uIsRedSuit > 0.5
       ? vec3(0.028, 0.005, 0.007) * radial
       : vec3(0.005, 0.015, 0.038) * radial;
