@@ -1,5 +1,5 @@
 {
-  "name": "card-particle-magic",
+  "name": "banter-select",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -10,10 +10,10 @@
     "preview": "vite preview --host"
   },
   "dependencies": {
-    "three": "^0.180.0"
+    "three": "^0.187.0"
   },
   "devDependencies": {
-    "@vitejs/plugin-basic-ssl": "^2.1.0",
-    "vite": "^6.0.0"
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
+    "vite": "^8.4.1"
   }
 }

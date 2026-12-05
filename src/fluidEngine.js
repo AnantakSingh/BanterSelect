@@ -40,24 +40,28 @@ const PARTICLE_VERT = /* glsl */ `
 
   vec3 evalIdle(float t, float energy, float phase) {
     float shift = 0.5 + 0.5 * sin(uTime * 0.65 + phase * 6.2831);
-    float k = clamp(t * 0.74 + shift * 0.26, 0.0, 1.0);
+    float k = clamp(t * 0.76 + shift * 0.24, 0.0, 1.0);
 
-    vec3 cDeep = vec3(0.02, 0.15, 0.38);
-    vec3 cTeal = vec3(0.0, 0.82, 0.76);
-    vec3 cViolet = vec3(0.48, 0.11, 0.94);
-    vec3 cPlasma = vec3(0.38, 1.0, 0.94);
+    // Idle: Light Blue & Purple alien bioluminescence
+    vec3 cLightBlue = vec3(0.24, 0.76, 1.00);
+    vec3 cMidBlue   = vec3(0.14, 0.44, 0.96);
+    vec3 cPurple    = vec3(0.56, 0.20, 0.98);
+    vec3 cCrest     = vec3(0.64, 0.90, 1.00);
 
-    vec3 base = k < 0.46
-      ? mix(cDeep, cTeal, k / 0.46)
-      : mix(cTeal, cViolet, (k - 0.46) / 0.54);
+    vec3 base = k < 0.48
+      ? mix(cLightBlue, cMidBlue, k / 0.48)
+      : mix(cMidBlue, cPurple, (k - 0.48) / 0.52);
 
-    float e = clamp(energy * 0.9, 0.0, 1.0);
-    return mix(base, cPlasma, e * 0.78);
+    float e = clamp(energy * 0.85, 0.0, 1.0);
+    return mix(base, cCrest, e * 0.65);
   }
 
   vec3 evalLocked(float t, float phase) {
+    // Locked tell: shifts subtly from Light Blue & Purple -> Dark Blue & Magenta
     float pulse = 0.86 + 0.14 * sin(uTime * 2.8 + phase * 3.1415);
-    return mix(vec3(0.04, 0.95, 0.80), vec3(0.96, 0.08, 0.62), t) * pulse;
+    vec3 cDarkBlue = vec3(0.03, 0.10, 0.46);
+    vec3 cMagenta  = vec3(0.94, 0.06, 0.62);
+    return mix(cDarkBlue, cMagenta, t) * pulse;
   }
 
   vec3 evalReveal(float t, float isBorder) {
@@ -199,8 +203,8 @@ const BACKDROP_FRAG = /* glsl */ `
     float radial = exp(-dot(p - focus, p - focus) * 1.45);
     float wave = 0.5 + 0.5 * sin(p.x * 3.1 + uTime * 0.55) * cos(p.y * 2.7 - uTime * 0.42);
 
-    vec3 idleBg = mix(vec3(0.003, 0.011, 0.030), vec3(0.012, 0.052, 0.092), wave * radial);
-    vec3 lockBg = mix(vec3(0.013, 0.007, 0.036), vec3(0.056, 0.016, 0.072), wave * radial);
+    vec3 idleBg = mix(vec3(0.008, 0.014, 0.044), vec3(0.024, 0.048, 0.105), wave * radial);
+    vec3 lockBg = mix(vec3(0.012, 0.006, 0.034), vec3(0.062, 0.010, 0.064), wave * radial);
     vec3 revealBg = uIsRedSuit > 0.5
       ? vec3(0.028, 0.005, 0.007) * radial
       : vec3(0.005, 0.015, 0.038) * radial;
