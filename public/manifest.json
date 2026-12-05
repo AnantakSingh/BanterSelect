@@ -1,6 +1,6 @@
 {
-  "name": "Aether — Fluid Particle Canvas",
-  "short_name": "Aether",
+  "name": "Fluid",
+  "short_name": "Fluid",
   "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",

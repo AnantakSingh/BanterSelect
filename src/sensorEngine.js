@@ -53,9 +53,24 @@ export class SensorEngine {
   }
 
   /**
+   * Bind listeners immediately on page load so cursor & Android/non-gated gyro work right away.
+   */
+  bindListeners() {
+    if (this._bound) return;
+    this._bound = true;
+    window.addEventListener('deviceorientation', this._handleOrientation, true);
+    window.addEventListener('devicemotion', this._handleMotion, true);
+    window.addEventListener('pointermove', this._handlePointerMove, { passive: true });
+    window.addEventListener('pointerdown', this._handlePointerDown, { passive: true });
+    this.onStatusChange('CURSOR / READY');
+  }
+
+  /**
    * Must be called inside a user gesture (click / tap) so iOS Safari grants permissions.
    */
   async requestPermissionsAndStart() {
+    this.bindListeners();
+
     let motionStatus = 'ok';
     let orientStatus = 'ok';
 
@@ -81,20 +96,10 @@ export class SensorEngine {
       orientStatus = 'error';
     }
 
-    if (!this._bound) {
-      this._bound = true;
-      window.addEventListener('deviceorientation', this._handleOrientation, true);
-      window.addEventListener('devicemotion', this._handleMotion, true);
-      window.addEventListener('pointermove', this._handlePointerMove, { passive: true });
-      window.addEventListener('pointerdown', this._handlePointerDown, { passive: true });
-    }
-
     if (motionStatus === 'denied' && orientStatus === 'denied') {
       this.onStatusChange('CURSOR / TOUCH');
     } else if (motionStatus === 'granted' || orientStatus === 'granted') {
       this.onStatusChange('iOS GYRO');
-    } else {
-      this.onStatusChange('CURSOR / READY');
     }
   }
 

@@ -8,30 +8,14 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#000000" />
   <link rel="manifest" href="./manifest.json" />
-  <title>Aether — Fluid Particle Canvas</title>
+  <title>Fluid</title>
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
   <div id="canvas-container"></div>
 
-  <!-- Minimal artistic splash screen that unlocks iOS Motion/Gyro + Mic in one tap -->
-  <div id="entry-overlay" class="entry-overlay">
-    <div class="entry-card">
-      <div class="entry-orb"></div>
-      <h1 class="entry-title">AETHER</h1>
-      <p class="entry-subtitle">Interactive Particle Fluid</p>
-      <button id="enter-btn" class="enter-btn" type="button">Tap to Begin</button>
-      <p class="entry-hint">Tilt to flow &middot; Shake to scatter</p>
-    </div>
-  </div>
-
-  <!-- Invisible top-left long-press zone (1.1s) to open Magician Panel -->
+  <!-- Invisible top-left long-press zone (1.1s) to open Magician Console -->
   <div id="secret-trigger" class="secret-trigger" aria-hidden="true"></div>
-
-  <!-- Subtle desktop-only hint fadeout (hidden on touch/mobile so spectators never see it) -->
-  <div id="desktop-hint" class="desktop-hint">
-    Move cursor to shift gravity &middot; Shake cursor side-to-side &middot; <kbd>M</kbd> Console &middot; <kbd>F</kbd> Fullscreen
-  </div>
 
   <!-- Hidden Magician Control / Practice / Keyword Drawer -->
   <aside id="magician-drawer" class="magician-drawer" aria-hidden="true">
@@ -62,7 +46,7 @@
           </div>
           <div class="stat-box">
             <span class="stat-k">Sensors</span>
-            <span id="stat-sensors" class="stat-v">DESKTOP</span>
+            <span id="stat-sensors" class="stat-v">CURSOR</span>
           </div>
         </div>
 
@@ -195,9 +179,10 @@
       <section class="panel-section gestures-note">
         <div class="section-label">Secret Stage Gestures</div>
         <ul>
+          <li><strong>First tap anywhere</strong>: silently unlocks iOS sensors, mic &amp; fullscreen</li>
           <li><strong>Double-tap</strong> after reveal: toggle Full Card &harr; Bold Emblem</li>
           <li><strong>Triple-tap</strong> anywhere: silently reset trick to Idle</li>
-          <li><strong>Long-press top-left (1.1s)</strong>: open/close this console</li>
+          <li><strong>Long-press top-left (1.1s)</strong> or press <strong>M</strong>: toggle this console</li>
         </ul>
       </section>
     </div>

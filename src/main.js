@@ -5,10 +5,7 @@ import { formatCardLabel } from './cardGenerator.js';
 
 // ---- DOM Elements ----
 const canvasContainer = document.getElementById('canvas-container');
-const entryOverlay = document.getElementById('entry-overlay');
-const enterBtn = document.getElementById('enter-btn');
 const secretTrigger = document.getElementById('secret-trigger');
-const desktopHint = document.getElementById('desktop-hint');
 
 const drawer = document.getElementById('magician-drawer');
 const closeDrawerBtn = document.getElementById('close-drawer-btn');
@@ -49,14 +46,14 @@ const btnResetKeywords = document.getElementById('btn-reset-keywords');
 
 // ---- App State ----
 const state = {
-  entered: false,
   phase: 'IDLE', // 'IDLE' | 'LOCKED' | 'REVEALED'
   lockedValue: null,
   lockedSuit: null,
-  revealMode: 'full', // 'full' (playing card with numbers & pips) | 'emblem' (bold rank + suit)
+  revealMode: 'full',
+  gestureUnlocked: false,
 };
 
-// ---- Initialize Engines ----
+// ---- Initialize Engines Immediately (No Splash / Straight Into Trick) ----
 const fluid = new FluidParticleEngine(canvasContainer);
 fluid.start();
 
@@ -91,6 +88,16 @@ const sensors = new SensorEngine({
   },
 });
 
+// Bind cursor & non-gated sensors immediately on load!
+sensors.bindListeners();
+
+// Try starting speech recognition immediately (works automatically on Android/Desktop if permitted)
+if (speech.supported) {
+  speech.start();
+} else {
+  statMic.textContent = 'UNSUPPORTED';
+}
+
 function requestFullscreenSafe() {
   const el = document.documentElement;
   if (document.fullscreenElement || document.webkitFullscreenElement) return;
@@ -101,7 +108,7 @@ function requestFullscreenSafe() {
       el.webkitRequestFullscreen();
     }
   } catch {
-    // iOS Safari non-PWA ignores requestFullscreen silently — handled via 100dvh + standalone manifest
+    // Ignore on browsers that disallow fullscreen
   }
 }
 
@@ -118,6 +125,28 @@ function toggleFullscreen() {
   }
 }
 
+// Silently unlock iOS motion/gyro permissions, mic & fullscreen on the very first casual tap anywhere
+async function silentUnlockOnFirstGesture() {
+  if (state.gestureUnlocked) return;
+  state.gestureUnlocked = true;
+
+  requestFullscreenSafe();
+  await sensors.requestPermissionsAndStart();
+
+  if (speech.supported && !speech.isListening) {
+    speech.start();
+  }
+}
+
+window.addEventListener(
+  'pointerdown',
+  (e) => {
+    if (e.target.closest('#magician-drawer')) return;
+    silentUnlockOnFirstGesture();
+  },
+  { passive: true }
+);
+
 // ---- Core Trick State Machine ----
 function lockCard(value, suit) {
   if (state.phase === 'REVEALED') return;
@@ -126,21 +155,17 @@ function lockCard(value, suit) {
   state.lockedSuit = suit;
 
   speech.setLocked(true);
-  // Keep card completely hidden in fluid; fluid optionally shows subtle color tell
   fluid.setSelected(true);
   updateStatusUI();
 }
 
 function handleShake() {
-  if (!state.entered) return;
-
   if (state.phase === 'LOCKED' && state.lockedValue && state.lockedSuit) {
     state.phase = 'REVEALED';
     fluid.revealCard(state.lockedValue, state.lockedSuit, state.revealMode);
     updateStatusUI();
   } else if (state.phase === 'IDLE') {
-    // Spectators shaking before the secret words just splash the fluid!
-    fluid.triggerScatterBurst(9.5);
+    fluid.triggerScatterBurst(10.5);
   }
 }
 
@@ -186,14 +211,23 @@ function refreshWindowUI() {
   windowBarFill.style.width = `${Math.round(info.progress * 100)}%`;
 }
 
-// Update 3-second countdown bar smoothly while drawer is open
-function uiLoop() {
-  if (drawer.classList.contains('open')) {
+// Only run countdown UI updates while drawer is actually open (zero overhead during stage performance!)
+let drawerInterval = null;
+function setDrawerOpen(open) {
+  drawer.classList.toggle('open', open);
+  drawer.setAttribute('aria-hidden', open ? 'false' : 'true');
+  if (open) {
     refreshWindowUI();
+    if (!drawerInterval) {
+      drawerInterval = setInterval(refreshWindowUI, 80);
+    }
+  } else if (drawerInterval) {
+    clearInterval(drawerInterval);
+    drawerInterval = null;
   }
-  requestAnimationFrame(uiLoop);
 }
-requestAnimationFrame(uiLoop);
+
+closeDrawerBtn.addEventListener('click', () => setDrawerOpen(false));
 
 // ---- Build Editable Keyword Grid ----
 const RANK_ORDER = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
@@ -250,44 +284,7 @@ function renderKeywordEditor() {
 
 renderKeywordEditor();
 
-// ---- Entry Overlay (Unlocks iOS Sensors + Mic in One Tap) ----
-async function enterExperience() {
-  if (state.entered) return;
-  state.entered = true;
-  entryOverlay.classList.add('hidden');
-
-  // Request fullscreen synchronously inside the user gesture (Android Chrome + Desktop)
-  requestFullscreenSafe();
-
-  await sensors.requestPermissionsAndStart();
-
-  if (speech.supported) {
-    speech.start();
-  } else {
-    statMic.textContent = 'UNSUPPORTED';
-  }
-
-  // Gently fade desktop hint after 6 seconds
-  setTimeout(() => {
-    desktopHint?.classList.add('faded');
-  }, 6000);
-}
-
-enterBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
-  enterExperience();
-});
-entryOverlay.addEventListener('click', enterExperience);
-
-// ---- Drawer Open / Close + Secret Top-Left Long-Press ----
-function setDrawerOpen(open) {
-  drawer.classList.toggle('open', open);
-  drawer.setAttribute('aria-hidden', open ? 'false' : 'true');
-  if (open) refreshWindowUI();
-}
-
-closeDrawerBtn.addEventListener('click', () => setDrawerOpen(false));
-
+// ---- Secret Top-Left Long-Press ----
 let longPressTimer = null;
 const startLongPress = (e) => {
   e.stopPropagation();
@@ -296,9 +293,7 @@ const startLongPress = (e) => {
     setDrawerOpen(!drawer.classList.contains('open'));
   }, 1050);
 };
-const cancelLongPress = () => {
-  clearTimeout(longPressTimer);
-};
+const cancelLongPress = () => clearTimeout(longPressTimer);
 
 secretTrigger.addEventListener('pointerdown', startLongPress);
 secretTrigger.addEventListener('pointerup', cancelLongPress);
@@ -306,16 +301,14 @@ secretTrigger.addEventListener('pointerleave', cancelLongPress);
 secretTrigger.addEventListener('pointercancel', cancelLongPress);
 
 // ---- Secret Stage Tap Gestures (Double-Tap Mode Toggle, Triple-Tap Reset) ----
-// Matches VoiceMagicTrick.cs: taps within 0.4s increment tapCount
 let tapCount = 0;
 let lastTapTime = 0;
 let doubleTapActionTimer = null;
 
 canvasContainer.addEventListener('pointerdown', (e) => {
-  if (!state.entered || drawer.classList.contains('open')) return;
-  if (e.clientX < 68 && e.clientY < 68) return; // Leave corner to long-press
+  if (drawer.classList.contains('open')) return;
+  if (e.clientX < 68 && e.clientY < 68) return;
 
-  // Keep iOS Safari SpeechRecognition awake on interaction if it went idle
   speech.ensureAwake();
 
   const now = performance.now();
@@ -335,7 +328,6 @@ canvasContainer.addEventListener('pointerdown', (e) => {
   }
 
   if (tapCount === 2 && state.phase === 'REVEALED') {
-    // Wait briefly to make sure it isn't a triple-tap reset
     doubleTapActionTimer = setTimeout(() => {
       if (tapCount === 2) {
         toggleRevealMode();
@@ -355,8 +347,7 @@ window.addEventListener('keydown', (e) => {
     toggleFullscreen();
   } else if (e.code === 'Space') {
     e.preventDefault();
-    if (!state.entered) enterExperience();
-    else handleShake();
+    handleShake();
   } else if (key === 'r') {
     resetTrick();
   } else if (key === 't' && state.phase === 'REVEALED') {
@@ -374,7 +365,6 @@ btnToggleMic.addEventListener('click', () => {
 });
 
 btnSimShake.addEventListener('click', () => {
-  if (!state.entered) enterExperience();
   handleShake();
 });
 

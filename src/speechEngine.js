@@ -30,7 +30,7 @@ export const DEFAULT_SUIT_KEYWORDS = {
   D: 'technology',
 };
 
-const STORAGE_KEY = 'aether_magic_keywords_v1';
+const STORAGE_KEY = 'banter_select_keywords_v1';
 
 export class SpeechMagicEngine {
   constructor(callbacks = {}) {
