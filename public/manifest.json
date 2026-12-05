@@ -3,7 +3,7 @@
   "short_name": "Fluid",
   "start_url": "./",
   "display": "fullscreen",
-  "orientation": "portrait",
+  "orientation": "portrait-primary",
   "background_color": "#000000",
   "theme_color": "#000000"
 }

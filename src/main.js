@@ -98,19 +98,46 @@ if (speech.supported) {
   statMic.textContent = 'UNSUPPORTED';
 }
 
+function lockPortraitSafe() {
+  try {
+    if (screen.orientation && typeof screen.orientation.lock === 'function') {
+      screen.orientation.lock('portrait-primary').catch(() => {
+        screen.orientation.lock('portrait').catch(() => {});
+      });
+    }
+  } catch {
+    // Not supported on desktop or iOS Safari
+  }
+}
+
 function requestFullscreenSafe() {
   const el = document.documentElement;
-  if (document.fullscreenElement || document.webkitFullscreenElement) return;
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    lockPortraitSafe();
+    return;
+  }
   try {
     if (el.requestFullscreen) {
-      el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+      el.requestFullscreen({ navigationUI: 'hide' })
+        .then(() => lockPortraitSafe())
+        .catch(() => {});
     } else if (el.webkitRequestFullscreen) {
       el.webkitRequestFullscreen();
+      lockPortraitSafe();
     }
   } catch {
     // Ignore on browsers that disallow fullscreen
   }
 }
+
+document.addEventListener('fullscreenchange', () => {
+  if (document.fullscreenElement) {
+    lockPortraitSafe();
+  }
+});
+
+// Try locking immediately (works in installed Android PWAs)
+lockPortraitSafe();
 
 function toggleFullscreen() {
   if (document.fullscreenElement || document.webkitFullscreenElement) {
